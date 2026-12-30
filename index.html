@@ -427,6 +427,34 @@
     font-size: 11.5px; color: var(--muted);
   }
 
+
+  /* ================= STEALTH DATA MANAGER TRIGGER ================= */
+  .admin-stealth-btn {
+    width: 22px; height: 22px; border: none; background: transparent;
+    color: var(--muted); opacity: 0.14; cursor: pointer; border-radius: 5px;
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 0; margin-left: 2px; transition: opacity 0.22s, background 0.18s, color 0.18s;
+  }
+  .admin-stealth-btn:hover, .admin-stealth-btn:focus-visible {
+    opacity: 0.78; background: rgba(148,163,184,0.14); color: var(--text); outline: none;
+  }
+  .admin-stealth-btn.active {
+    opacity: 0.85; color: var(--accent2); background: rgba(56,189,248,0.14);
+  }
+  .subtle-link {
+    color: var(--muted); opacity: 0.26; font-size: 10.5px; text-decoration: none;
+    background: none; border: none; cursor: pointer; padding: 2px 6px;
+    transition: opacity 0.2s, color 0.2s;
+  }
+  .subtle-link:hover { opacity: 0.8; color: var(--accent2); text-decoration: underline; }
+  .persist-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap; padding: 10px 14px; border-radius: 10px;
+    background: var(--bg2); border: 1px solid var(--border); font-size: 11.5px;
+  }
+  .persist-strip .p-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .persist-strip .p-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 4px; }
 </style>
@@ -435,25 +463,28 @@
 
 <!-- ==================== TOP NAVIGATION BAR ==================== -->
 <header class="app-header">
-  <div class="brand">
+  <div class="brand" id="brandTrigger">
     <div class="brand-dot" id="statusDot"></div>
     <div>
       <h1>KESCO WFM UNIFIED PORTAL</h1>
-      <div class="sub" id="headerSub">100% Client-Side • Columnar Streaming Engine • Load Folder or Files to Start</div>
+      <div class="sub" id="headerSub">Analytics • Saturation &amp; Exports • 3D Network Monitor</div>
     </div>
   </div>
 
   <nav class="nav-tabs" id="navTabs">
-    <button class="nav-tab active" data-page="loader">📂 1. Load Files <span class="nav-badge" id="nbFiles">0</span></button>
-    <button class="nav-tab" data-page="analytics">📊 2. Analytics Dashboard</button>
-    <button class="nav-tab" data-page="exports">📥 3. Saturation &amp; Merged Exports</button>
-    <button class="nav-tab" data-page="network">🌐 4. 3D Network Monitor <span class="nav-badge" id="nbSwaps">0</span></button>
+    <button class="nav-tab active" data-page="analytics">📊 Analytics Dashboard</button>
+    <button class="nav-tab" data-page="exports">📥 Saturation &amp; Exports</button>
+    <button class="nav-tab" data-page="network">🌐 3D Network Monitor <span class="nav-badge" id="nbSwaps">0</span></button>
   </nav>
 
   <div class="hdr-right">
-    <button class="btn gold" id="btnReloadSnap" style="display:none" title="Discard local override and reload committed repo snapshot">↺ Repo Snapshot</button>
-    <button class="btn" id="btnQuickFolder" title="Browse a folder of CSV/XLSX files">📁 Browse Folder</button>
     <button class="btn" id="btnTheme" title="Toggle Day / Night Theme">☀️</button>
+    <button class="admin-stealth-btn" id="btnAdminGear" title="Data Source Manager (Ctrl+Shift+U)" aria-label="Open data manager">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
   </div>
 </header>
 
@@ -504,8 +535,20 @@
 <input type="file" id="inpSnapshot" accept=".gz,.kbin,.json" style="display:none" />
 
 <!-- ==================== PAGE 1: DATA LOADER ==================== -->
-<section class="page active" id="page-loader">
+<section class="page" id="page-loader">
   <div class="container">
+    <div class="persist-strip">
+      <div class="p-info">
+        <button class="btn" id="btnBackDash" style="height:28px;">← Back to Dashboard</button>
+        <span class="badge b-blue" id="nbFilesBadge">Staged: <span id="nbFiles">0</span></span>
+        <span id="persistStatus" class="muted">Browser storage: checking...</span>
+      </div>
+      <div class="p-actions">
+        <button class="btn green" id="btnSaveIdbNow" disabled style="height:28px;font-size:11px;">💾 Save to Browser</button>
+        <button class="btn gold" id="btnReloadSnap" style="height:28px;font-size:11px;display:none;">↺ Reload Repo Snapshot</button>
+        <button class="btn danger" id="btnClearSaved" style="height:28px;font-size:11px;" disabled>🗑️ Clear Saved Data</button>
+      </div>
+    </div>
     <div id="snapBanner" style="display:none;padding:10px 14px;border-radius:10px;border:1px solid rgba(16,185,129,0.55);background:rgba(16,185,129,0.12);font-size:12px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
       <span id="snapBannerText">Loaded committed snapshot.</span>
       <button class="btn gold" id="btnBannerReloadSnap" style="height:26px;font-size:11px;display:none;">↺ Reload Repo Snapshot</button>
@@ -592,12 +635,12 @@
 </section>
 
 <!-- ==================== PAGE 2: ANALYTICS DASHBOARD ==================== -->
-<section class="page" id="page-analytics">
+<section class="page active" id="page-analytics">
   <div class="container">
     <div id="anEmpty" class="card empty-state">
-      <h3>No Data Processed Yet</h3>
-      <p>Go to <b>1. Load Files</b>, select your KESCO CSV/XLSX folder or files, and click <b>Process &amp; Build</b>.</p>
-      <button class="btn primary" style="margin-top:12px" onclick="switchPage('loader')">📂 Go to File Loader</button>
+      <h3 id="anEmptyTitle">Checking saved data...</h3>
+      <p id="anEmptySub">Restoring your latest dataset from browser storage or repository snapshot.</p>
+      <div style="margin-top:16px;"><button class="subtle-link" id="anEmptyAdminLink" onclick="switchPage('loader')" style="display:none;">manage data source</button></div>
     </div>
 
     <div id="anContent" style="display:none;flex-direction:column;gap:14px;">
@@ -747,9 +790,9 @@
 <section class="page" id="page-exports">
   <div class="container">
     <div id="exEmpty" class="card empty-state">
-      <h3>No Data Processed Yet</h3>
-      <p>Load your CSV/XLSX files in <b>1. Load Files</b> to unlock one-click XLSX/CSV downloads and searchable tables.</p>
-      <button class="btn primary" style="margin-top:12px" onclick="switchPage('loader')">📂 Go to File Loader</button>
+      <h3>No Dataset Loaded</h3>
+      <p>Export tables will appear here once a snapshot or dataset is active.</p>
+      <div style="margin-top:14px;"><button class="subtle-link" onclick="switchPage('loader')">manage data source</button></div>
     </div>
 
     <div id="exContent" style="display:none;flex-direction:column;gap:14px;">
@@ -817,7 +860,7 @@
 
           <div class="exp-card" style="border-color:rgba(16,185,129,0.5);">
             <h3><span>🐙 GitHub Repo Snapshot</span><span class="badge b-green" id="cntSnapState">Auto-Load</span></h3>
-            <p>Commit next to <code>index.html</code> so the live site opens pre-loaded until you push a fresh snapshot. <b>Summary</b> strips all consumer PII (~0.7 MB); <b>Full Binary</b> keeps all consumers (~15–22 MB).</p>
+            <p>Processed data auto-saves locally in this browser. Commit next to <code>index.html</code> so all visitors open pre-loaded until you push a fresh snapshot. <b>Summary</b> strips all consumer PII (~0.7 MB); <b>Full Binary</b> keeps all consumers (~15–22 MB).</p>
             <div class="exp-actions">
               <button class="btn green" onclick="exportSummarySnapshot()">⬇ Summary (Safe .gz)</button>
               <button class="btn purple" onclick="exportFullBinarySnapshot()">⬇ Full Binary (.kbin.gz)</button>
@@ -1365,7 +1408,7 @@ const APP = {
   DT_MAP: new Map(),
   DT_BY_CODE: new Map(),
   DTS_BY_FEEDER: new Map(),
-  currentPage: "loader",
+  currentPage: "analytics",
   exTab: "feeder",
   exPage: 1,
   exPageSize: 150,
@@ -1381,10 +1424,13 @@ const APP = {
   charts: {},
   pivotCols: [],
   pivotRows: [],
-  // Committed Repo Snapshot State
+  // Committed Repo Snapshot & IndexedDB Persistence State
   snapshotMode: null,        // null | "full" | "summary"
-  snapshotSource: "",        // filename loaded from repo or local disk
-  repoSnapshotUrl: "",       // URL discovered via autoLoadRepoSnapshot()
+  snapshotSource: "",        // filename or "Local Files"
+  repoSnapshotUrl: "",       // URL discovered via repo snapshot check
+  idbSavedBytes: 0,
+  idbSavedAt: "",
+  idbIsRepoCache: false,
   summaryBuckets: []         // [[cId,dId,sdId,sId,wcId,wdId,wsdId,wsId,fcId,cat,flags,hierMisFlag,isPending,cnt], ...]
 };
 
@@ -1779,6 +1825,9 @@ function switchPage(pageId) {
   APP.currentPage = pageId;
   document.querySelectorAll(".nav-tab").forEach(t => t.classList.toggle("active", t.dataset.page === pageId));
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + pageId));
+  const gear = document.getElementById("btnAdminGear");
+  if (gear) gear.classList.toggle("active", pageId === "loader");
+  if (pageId === "loader" && typeof refreshPersistStatusUI === "function") refreshPersistStatusUI();
 
   if (pageId === "analytics" && APP.processed) {
     setTimeout(() => { Object.values(APP.charts).forEach(ch => ch && ch.resize()); }, 60);
@@ -1898,7 +1947,6 @@ function renderStagedFiles() {
 }
 
 document.getElementById("btnBrowseFolder").onclick = () => document.getElementById("inpFolder").click();
-document.getElementById("btnQuickFolder").onclick = () => document.getElementById("inpFolder").click();
 document.getElementById("btnBrowseFiles").onclick = () => document.getElementById("inpFiles").click();
 document.getElementById("inpFolder").onchange = e => { addFilesToStage(e.target.files); e.target.value = ""; };
 document.getElementById("inpFiles").onchange = e => { addFilesToStage(e.target.files); e.target.value = ""; };
@@ -3412,8 +3460,12 @@ async function runFullPipeline() {
     MAP_STATE.fittedOnce = false;
     if (MAP_STATE.ready) updateMapAndDeck();
 
+    document.getElementById("btnSaveIdbNow").disabled = false;
+    document.getElementById("btnClearSaved").disabled = false;
     logStep(100, `DONE in ${elapsed}s! Feeders=${feederSatRows.length}, DTs=${dtSatRows.length}/${rawDtSurveyRows.length}, Cons Inst=${CI.len.toLocaleString()}, Cons Survey=${totalConsSurveyCount.toLocaleString()}, 3D Map=100% (${APP.totalMapCons.toLocaleString()} Cons), Swaps=${swapCrit}, WFM Mis-Tags=${hierMismatchRows.length.toLocaleString()}.`);
-    setTimeout(() => switchPage("analytics"), 450);
+    setTimeout(() => switchPage("analytics"), 250);
+    // Persist full dataset automatically in browser IndexedDB so refresh NEVER loses data!
+    setTimeout(() => { autoSaveCurrentToIDB("full", `Local Files (${refDate})`, false); }, 350);
   } catch (err) {
     console.error(err);
     logStep(null, `ERROR: ${err.message || err}`);
@@ -4414,7 +4466,7 @@ function renderDrillTable() {
 
   if (!total) {
     const msg = (APP.snapshotMode === "summary" && (DRILL.viewKind === "consumer" || DRILL.viewKind === "hier_mis"))
-      ? "Individual consumer rows are omitted from this <b>GitHub-Safe Summary Snapshot</b> (no PII committed). Load local CSV/XLSX files in <b>1. Load Files</b> or use a Full Binary Snapshot (<code>snapshot.kbin.gz</code>) to inspect individual rows."
+      ? "Individual consumer rows are omitted from this <b>GitHub-Safe Summary Snapshot</b> (no PII committed). Load a Full Binary Snapshot or local files via the data manager (<code>snapshot.kbin.gz</code>) to inspect individual rows."
       : "No matching records found.";
     document.getElementById("drillTbody").innerHTML = `<tr><td colspan="${DRILL.cols.length + 1}" style="text-align:center;color:var(--muted);padding:28px;line-height:1.5;">${msg}</td></tr>`;
   } else {
@@ -5000,7 +5052,7 @@ function renderExportTable() {
   });
 
   if (APP.snapshotMode === "summary" && (APP.exTab === "consumer" || APP.exTab === "merged_ci" || APP.exTab === "merged_cs" || APP.exTab === "swaps") && !total) {
-    document.getElementById("exTbody").innerHTML = `<tr><td colspan="${src.cols.length + 1}" style="text-align:center;color:var(--muted);padding:26px;line-height:1.5;">Individual consumer rows are omitted in this <b>GitHub-Safe Summary Snapshot</b> (no PII committed). Load your local CSV/XLSX files in <b>1. Load Files</b> or a Full Binary Snapshot (<code>snapshot.kbin.gz</code>) for row-level consumer access.</td></tr>`;
+    document.getElementById("exTbody").innerHTML = `<tr><td colspan="${src.cols.length + 1}" style="text-align:center;color:var(--muted);padding:26px;line-height:1.5;">Individual consumer rows are omitted in this <b>GitHub-Safe Summary Snapshot</b> (no PII committed). Load a Full Binary Snapshot or local files via the data manager (<code>snapshot.kbin.gz</code>) for row-level consumer access.</td></tr>`;
   }
   const previewNote = (APP.exTab === "merged_cs" && APP.meta.totalConsSurvey > APP.csPreviewRows.length)
     ? ` (Preview of ${APP.csPreviewRows.length.toLocaleString()} / ${APP.meta.totalConsSurvey.toLocaleString()} total — click Export CSV above for all rows)` : "";
@@ -6143,10 +6195,18 @@ document.getElementById("btnMapReset").onclick = () => {
 };
 
 // ============================================================================
-// COMMITTED REPO SNAPSHOT ENGINE (GitHub-Safe Summary + Full Binary KBN1)
-// Auto-loads ./snapshot.kbin.gz or ./snapshot_summary.json.gz on startup
-// and stays active across refreshes until fresh files or a new snapshot is loaded.
+// PERSISTENCE & REPO SNAPSHOT ENGINE (IndexedDB Chunked + KBN1 + Summary)
+// 1. Auto-saves processed local data & loaded snapshots to IndexedDB (8 MB chunks)
+//    so F5 refresh / browser restart NEVER loses data on file:// OR https://.
+// 2. Auto-loads committed ./snapshot.kbin.gz or ./snapshot_summary.json.gz for
+//    new visitors and checks HEAD ETag/Last-Modified to pull newer pushed versions.
+// 3. Local overrides ALWAYS win on refresh until you explicitly click
+//    "↺ Reload Repo Snapshot" or "🗑️ Clear Saved Data" in the hidden Data Manager.
 // ============================================================================
+const IDB_NAME = "KescoWfmPortalDB";
+const IDB_VER = 1;
+const IDB_CHUNK_BYTES = 8 * 1024 * 1024; // 8 MB chunks
+
 const CI_SNAP_FIELDS = [
   ["cat", "u8"], ["discomId", "u16"], ["zoneId", "u16"], ["circleId", "u16"],
   ["divId", "u16"], ["subdivId", "u16"], ["ssId", "u16"],
@@ -6198,6 +6258,159 @@ function triggerBlobDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(a.href), 6000);
 }
 
+// ---------- IndexedDB Helpers ----------
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") { reject(new Error("IndexedDB unavailable")); return; }
+    let req;
+    try { req = indexedDB.open(IDB_NAME, IDB_VER); }
+    catch (e) { reject(e); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
+      if (!db.objectStoreNames.contains("chunks")) db.createObjectStore("chunks");
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+  });
+}
+
+async function idbSaveSnapshot(arrayBuffer, metaInfo) {
+  const db = await idbOpen();
+  try {
+    if (navigator.storage && typeof navigator.storage.persist === "function") {
+      try { navigator.storage.persist().catch(() => {}); } catch (e) {}
+    }
+    const totalBytes = arrayBuffer.byteLength;
+    const chunkCount = Math.max(1, Math.ceil(totalBytes / IDB_CHUNK_BYTES));
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(["meta", "chunks"], "readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error("IndexedDB write failed"));
+      tx.onabort = () => reject(tx.error || new Error("IndexedDB write aborted"));
+      const cs = tx.objectStore("chunks");
+      cs.clear();
+      for (let i = 0; i < chunkCount; i++) {
+        const s = i * IDB_CHUNK_BYTES;
+        const e = Math.min(totalBytes, s + IDB_CHUNK_BYTES);
+        cs.put(arrayBuffer.slice(s, e), "c_" + i);
+      }
+      tx.objectStore("meta").put({ ...metaInfo, chunkCount, totalBytes, savedAt: new Date().toISOString() }, "latest");
+    });
+    APP.idbSavedBytes = totalBytes;
+    APP.idbSavedAt = new Date().toISOString();
+    APP.idbIsRepoCache = Boolean(metaInfo.isRepoCache);
+    refreshPersistStatusUI();
+  } finally {
+    db.close();
+  }
+}
+
+async function idbGetMeta() {
+  const db = await idbOpen();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("meta", "readonly");
+      const req = tx.objectStore("meta").get("latest");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function idbLoadLatest() {
+  const db = await idbOpen();
+  try {
+    const meta = await new Promise((resolve, reject) => {
+      const tx = db.transaction("meta", "readonly");
+      const req = tx.objectStore("meta").get("latest");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+    if (!meta || !meta.chunkCount) return null;
+
+    if (meta.chunkCount === 1) {
+      const only = await new Promise((resolve, reject) => {
+        const tx = db.transaction("chunks", "readonly");
+        const req = tx.objectStore("chunks").get("c_0");
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+      if (!only) return null;
+      return { meta, ab: only instanceof ArrayBuffer ? only : only.buffer };
+    }
+
+    const joined = new Uint8Array(meta.totalBytes);
+    let offset = 0;
+    for (let i = 0; i < meta.chunkCount; i++) {
+      const part = await new Promise((resolve, reject) => {
+        const tx = db.transaction("chunks", "readonly");
+        const req = tx.objectStore("chunks").get("c_" + i);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+      if (!part) return null;
+      const u8 = new Uint8Array(part);
+      joined.set(u8, offset);
+      offset += u8.byteLength;
+    }
+    return { meta, ab: joined.buffer };
+  } finally {
+    db.close();
+  }
+}
+
+async function idbClearLatest() {
+  const db = await idbOpen();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(["meta", "chunks"], "readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.objectStore("meta").clear();
+      tx.objectStore("chunks").clear();
+    });
+  } finally {
+    db.close();
+  }
+}
+
+function refreshPersistStatusUI() {
+  const el = document.getElementById("persistStatus");
+  const btnSave = document.getElementById("btnSaveIdbNow");
+  const btnClr = document.getElementById("btnClearSaved");
+  const btnRel = document.getElementById("btnReloadSnap");
+  const btnBRel = document.getElementById("btnBannerReloadSnap");
+  if (!el) return;
+
+  if (btnSave) btnSave.disabled = !APP.processed;
+  if (btnClr) btnClr.disabled = !(APP.processed || APP.idbSavedBytes > 0);
+  if (btnRel) btnRel.style.display = APP.repoSnapshotUrl ? "inline-flex" : "none";
+  if (btnBRel) btnBRel.style.display = APP.repoSnapshotUrl ? "inline-flex" : "none";
+
+  if (APP.idbSavedBytes > 0) {
+    const t = APP.idbSavedAt ? APP.idbSavedAt.slice(0, 16).replace("T", " ") : "";
+    const kind = APP.idbIsRepoCache ? "Repo Snapshot Cached" : "Saved Locally (Persists on Refresh)";
+    el.innerHTML = `<span style="color:var(--green);font-weight:700;">● ${kind}</span> • ${fmtBytes(APP.idbSavedBytes)}${t ? " • " + esc(t) : ""}`;
+  } else if (APP.processed) {
+    el.innerHTML = `<span style="color:var(--amber);font-weight:700;">● Active in memory only</span> (click Save to Browser)`;
+  } else {
+    el.textContent = "Browser storage: empty (no saved dataset yet).";
+  }
+}
+
+function setEmptyDashboardState(title, sub, showLink) {
+  const t = document.getElementById("anEmptyTitle");
+  const s = document.getElementById("anEmptySub");
+  const l = document.getElementById("anEmptyAdminLink");
+  if (t) t.textContent = title;
+  if (s) s.textContent = sub;
+  if (l) l.style.display = showLink ? "inline-block" : "none";
+}
+
+// ---------- Snapshot Builders (Shared by Export & IndexedDB Auto-Save) ----------
 function buildSummaryBuckets() {
   const CI = APP.CI, CP = APP.CP;
   const map = new Map();
@@ -6227,11 +6440,7 @@ function buildSummaryBuckets() {
   return [...map.values()];
 }
 
-async function exportSummarySnapshot() {
-  if (!APP.processed) { alert("Process data first before exporting a snapshot."); return; }
-  showToast("Building GitHub-Safe Summary Snapshot (no consumer PII)...", true);
-  await tick();
-
+async function buildSummarySnapshotBlob() {
   const summaryBuckets = (APP.snapshotMode === "summary" && APP.summaryBuckets.length)
     ? APP.summaryBuckets
     : buildSummaryBuckets();
@@ -6265,28 +6474,10 @@ async function exportSummarySnapshot() {
 
   const jsonStr = JSON.stringify(payload);
   const { blob, gzipped } = await gzipBlobFromParts([jsonStr]);
-  const fn = gzipped ? "snapshot_summary.json.gz" : "snapshot_summary.json";
-  triggerBlobDownload(blob, fn);
-  showToast(`Saved ${fn} (${fmtBytes(blob.size)}) • ${summaryBuckets.length.toLocaleString()} buckets • Zero consumer PII. Place next to index.html & push!`);
+  return { blob, gzipped, bucketCount: summaryBuckets.length };
 }
 
-async function exportFullBinarySnapshot() {
-  if (!APP.processed) { alert("Process data first before exporting a snapshot."); return; }
-  if (APP.snapshotMode === "summary") {
-    alert("Currently viewing a Summary-Only snapshot. Load your local CSV/XLSX files first to export a Full Binary Snapshot.");
-    return;
-  }
-  const ok = confirm(
-    "FULL BINARY SNAPSHOT (snapshot.kbin.gz)\n\n" +
-    "This file includes individual consumer account numbers, meter serials, and GPS pins.\n" +
-    "Note: GitHub Pages URLs are publicly readable even from private repos on Free/Pro/Team plans.\n" +
-    "Use this only for authorized/internal hosting or local offline sharing — or click Cancel and use 'Summary (Safe .gz)' for public GitHub Pages."
-  );
-  if (!ok) return;
-
-  showToast("Packing Full Columnar Binary Snapshot (snapshot.kbin.gz)...", true);
-  await tick();
-
+async function buildKbinSnapshotBlob() {
   const CI = APP.CI, CP = APP.CP;
   const enc = new TextEncoder();
   const ciCnBytes = enc.encode(CI.cn.join("\n"));
@@ -6358,7 +6549,63 @@ async function exportFullBinarySnapshot() {
   if (padJson > 0) allParts.push(new Uint8Array(padJson));
   for (let i = 0; i < rawParts.length; i++) allParts.push(rawParts[i]);
 
-  const { blob, gzipped } = await gzipBlobFromParts(allParts);
+  return await gzipBlobFromParts(allParts);
+}
+
+async function autoSaveCurrentToIDB(mode, sourceLabel, isRepoCache = false) {
+  if (!APP.processed) return false;
+  try {
+    showToast("Saving dataset locally so refresh keeps it...", true);
+    await tick();
+    const res = (mode === "summary" || APP.snapshotMode === "summary")
+      ? await buildSummarySnapshotBlob()
+      : await buildKbinSnapshotBlob();
+    const ab = await res.blob.arrayBuffer();
+    await idbSaveSnapshot(ab, {
+      mode: (mode === "summary" || APP.snapshotMode === "summary") ? "summary" : "full",
+      sourceLabel,
+      isRepoCache,
+      repoUrl: isRepoCache ? APP.repoSnapshotUrl : "",
+      repoEtag: "",
+      repoLastMod: ""
+    });
+    showToast(`Saved in browser (${fmtBytes(ab.byteLength)}) — data will stay on refresh!`);
+    return true;
+  } catch (err) {
+    console.warn("IndexedDB auto-save skipped:", err);
+    refreshPersistStatusUI();
+    showToast("Browser storage unavailable — commit snapshot for permanent reload.");
+    return false;
+  }
+}
+
+async function exportSummarySnapshot() {
+  if (!APP.processed) { alert("Process data first before exporting a snapshot."); return; }
+  showToast("Building GitHub-Safe Summary Snapshot (no consumer PII)...", true);
+  await tick();
+  const { blob, gzipped, bucketCount } = await buildSummarySnapshotBlob();
+  const fn = gzipped ? "snapshot_summary.json.gz" : "snapshot_summary.json";
+  triggerBlobDownload(blob, fn);
+  showToast(`Saved ${fn} (${fmtBytes(blob.size)}) • ${bucketCount.toLocaleString()} buckets • Zero consumer PII. Place next to index.html & push!`);
+}
+
+async function exportFullBinarySnapshot() {
+  if (!APP.processed) { alert("Process data first before exporting a snapshot."); return; }
+  if (APP.snapshotMode === "summary") {
+    alert("Currently viewing a Summary-Only snapshot. Load your local CSV/XLSX files first to export a Full Binary Snapshot.");
+    return;
+  }
+  const ok = confirm(
+    "FULL BINARY SNAPSHOT (snapshot.kbin.gz)\n\n" +
+    "This file includes individual consumer account numbers, meter serials, and GPS pins.\n" +
+    "Note: GitHub Pages URLs are publicly readable even from private repos on Free/Pro/Team plans.\n" +
+    "Use this only for authorized/internal hosting or local offline sharing — or click Cancel and use 'Summary (Safe .gz)' for public GitHub Pages."
+  );
+  if (!ok) return;
+
+  showToast("Packing Full Columnar Binary Snapshot (snapshot.kbin.gz)...", true);
+  await tick();
+  const { blob, gzipped } = await buildKbinSnapshotBlob();
   const fn = gzipped ? "snapshot.kbin.gz" : "snapshot.kbin";
   triggerBlobDownload(blob, fn);
 
@@ -6393,7 +6640,7 @@ function rebuildAssetMapsFromFD() {
   }
 }
 
-function finalizeSnapshotUI(sourceLabel, mode, generatedAt) {
+function finalizeSnapshotUI(sourceLabel, mode, generatedAt, keepCurrentPage = false) {
   const m = APP.meta || {};
   const genShort = generatedAt ? String(generatedAt).slice(0, 16).replace("T", " ") : "";
   APP.snapshotMode = mode;
@@ -6402,7 +6649,7 @@ function finalizeSnapshotUI(sourceLabel, mode, generatedAt) {
 
   document.getElementById("statusDot").classList.add("ready");
   document.getElementById("headerSub").textContent =
-    `${mode === "summary" ? "Repo Summary Snapshot" : "Full Snapshot"} • ${(m.totalFeeders || 0).toLocaleString()}F • ${(m.totalDtInst || 0).toLocaleString()}/${(m.totalDtSurvey || 0).toLocaleString()} DT • ${(m.totalConsInst || 0).toLocaleString()} Cons Inst • Ref ${m.refDate || "—"}`;
+    `${(m.totalFeeders || 0).toLocaleString()}F • ${(m.totalDtInst || 0).toLocaleString()}/${(m.totalDtSurvey || 0).toLocaleString()} DT • ${(m.totalConsInst || 0).toLocaleString()} Cons Inst • Ref ${m.refDate || "—"}`;
   document.getElementById("nbSwaps").textContent = m.swapCrit || 0;
   document.getElementById("nbHierMis").textContent = APP.hierMismatchRows.length.toLocaleString();
 
@@ -6421,26 +6668,21 @@ function finalizeSnapshotUI(sourceLabel, mode, generatedAt) {
 
   const banner = document.getElementById("snapBanner");
   document.getElementById("snapBannerText").innerHTML =
-    `✅ Active <b>${mode === "summary" ? "GitHub-Safe Summary Snapshot" : "Full Binary Snapshot"}</b>: <code>${esc(sourceLabel)}</code>` +
-    (genShort ? ` • Saved ${esc(genShort)}` : "") + ` • Ref <b>${esc(m.refDate || "—")}</b>. ` +
-    `Drop fresh CSV/XLSX files below to override temporarily for this session.`;
+    `✅ Active <b>${mode === "summary" ? "Summary Snapshot" : "Full Dataset / Snapshot"}</b>: <code>${esc(sourceLabel)}</code>` +
+    (genShort ? ` • Saved ${esc(genShort)}` : "") + ` • Ref <b>${esc(m.refDate || "—")}</b>.`;
   banner.style.display = "flex";
 
-  if (APP.repoSnapshotUrl) {
-    document.getElementById("btnReloadSnap").style.display = "inline-flex";
-    document.getElementById("btnBannerReloadSnap").style.display = "inline-flex";
-  }
-
+  refreshPersistStatusUI();
   initAnalyticsFilters();
   renderAnalytics();
   renderExportTable();
   initMapFilters();
   MAP_STATE.fittedOnce = false;
   if (MAP_STATE.ready) updateMapAndDeck();
-  switchPage("analytics");
+  if (!keepCurrentPage) switchPage("analytics");
 }
 
-function hydrateSummarySnapshot(obj, sourceLabel) {
+function hydrateSummarySnapshot(obj, sourceLabel, keepCurrentPage = false) {
   resetAppMemory();
   APP.meta = obj.meta || {};
   APP.D_META.strs = obj.D_META || [""];
@@ -6460,10 +6702,10 @@ function hydrateSummarySnapshot(obj, sourceLabel) {
   APP.consNext = new Int32Array(0);
   APP.consDtIdx = new Int32Array(0);
   rebuildAssetMapsFromFD();
-  finalizeSnapshotUI(sourceLabel, "summary", obj.generatedAt);
+  finalizeSnapshotUI(sourceLabel, "summary", obj.generatedAt, keepCurrentPage);
 }
 
-function hydrateKbinSnapshot(ab, sourceLabel) {
+function hydrateKbinSnapshot(ab, sourceLabel, keepCurrentPage = false) {
   const dv = new DataView(ab);
   if (dv.getUint8(0) !== 75 || dv.getUint8(1) !== 66 || dv.getUint8(2) !== 78 || dv.getUint8(3) !== 49) {
     throw new Error("Invalid KBN1 snapshot header");
@@ -6482,8 +6724,9 @@ function hydrateKbinSnapshot(ab, sourceLabel) {
     return new Ctor(ab, dataStart + s.offset, s.length / Ctor.BYTES_PER_ELEMENT);
   };
   const readStrList = (name, expectedLen) => {
+    if (!expectedLen) return [];
     const s = secMap.get(name);
-    if (!s || s.length === 0) return expectedLen ? new Array(expectedLen).fill("") : [];
+    if (!s || s.length === 0) return new Array(expectedLen).fill("");
     const txt = dec.decode(new Uint8Array(ab, dataStart + s.offset, s.length));
     return txt.split("\n");
   };
@@ -6537,10 +6780,10 @@ function hydrateKbinSnapshot(ab, sourceLabel) {
   APP.totalMapCons = CI.len + CP.len;
 
   rebuildAssetMapsFromFD();
-  finalizeSnapshotUI(sourceLabel, "full", headerObj.generatedAt);
+  finalizeSnapshotUI(sourceLabel, "full", headerObj.generatedAt, keepCurrentPage);
 }
 
-async function decodeSnapshotBuffer(ab, sourceLabel) {
+async function decodeSnapshotBuffer(ab, sourceLabel, keepCurrentPage = false) {
   const bytes = new Uint8Array(ab);
   const isGz = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
   let finalAb = ab;
@@ -6551,10 +6794,10 @@ async function decodeSnapshotBuffer(ab, sourceLabel) {
   }
   const head = new Uint8Array(finalAb, 0, Math.min(4, finalAb.byteLength));
   if (head.length === 4 && head[0] === 75 && head[1] === 66 && head[2] === 78 && head[3] === 49) {
-    hydrateKbinSnapshot(finalAb, sourceLabel);
+    hydrateKbinSnapshot(finalAb, sourceLabel, keepCurrentPage);
   } else {
     const text = new TextDecoder("utf-8").decode(finalAb);
-    hydrateSummarySnapshot(JSON.parse(text), sourceLabel);
+    hydrateSummarySnapshot(JSON.parse(text), sourceLabel, keepCurrentPage);
   }
 }
 
@@ -6562,8 +6805,22 @@ async function loadSnapshotFromFile(file) {
   try {
     showToast(`Loading snapshot ${file.name} (${fmtBytes(file.size)})...`, true);
     const ab = await file.arrayBuffer();
+    const copyForIdb = ab.slice(0);
     await decodeSnapshotBuffer(ab, file.name);
-    showToast(`Loaded ${file.name} (${APP.snapshotMode === "summary" ? "Summary Mode" : "Full Mode"})`);
+    // Persist loaded snapshot in IndexedDB so refresh keeps it!
+    try {
+      await idbSaveSnapshot(copyForIdb, {
+        mode: APP.snapshotMode,
+        sourceLabel: file.name,
+        isRepoCache: false,
+        repoUrl: "",
+        repoEtag: "",
+        repoLastMod: ""
+      });
+      showToast(`Loaded & saved ${file.name} — persists on refresh!`);
+    } catch (e) {
+      showToast(`Loaded ${file.name} (browser storage unavailable for refresh save)`);
+    }
   } catch (err) {
     console.error(err);
     showToast("");
@@ -6571,39 +6828,182 @@ async function loadSnapshotFromFile(file) {
   }
 }
 
-async function autoLoadRepoSnapshot(specificUrl = "") {
-  if (location.protocol !== "http:" && location.protocol !== "https:") return;
-  const candidates = specificUrl
-    ? [specificUrl]
-    : ["./snapshot.kbin.gz", "./snapshot_summary.json.gz", "./snapshot_summary.json", "./snapshot.kbin"];
+const REPO_CANDIDATES = [
+  "./snapshot.kbin.gz", "./snapshot_summary.json.gz", "./snapshot_summary.json", "./snapshot.kbin"
+];
+
+async function probeRepoSnapshot() {
+  if (location.protocol !== "http:" && location.protocol !== "https:") return null;
+  for (const url of REPO_CANDIDATES) {
+    try {
+      const resp = await fetch(url, { method: "HEAD", cache: "no-store" });
+      if (resp.ok) {
+        return {
+          url,
+          etag: resp.headers.get("etag") || "",
+          lastMod: resp.headers.get("last-modified") || ""
+        };
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function autoLoadRepoSnapshot(specificUrl = "", forceShowError = false, keepCurrentPage = false) {
+  if (location.protocol !== "http:" && location.protocol !== "https:") return false;
+  const candidates = specificUrl ? [specificUrl] : REPO_CANDIDATES;
   for (const url of candidates) {
     try {
       const resp = await fetch(url, { cache: "no-store" });
       if (!resp.ok) continue;
       const label = url.replace(/^\.\//, "");
-      showToast(`Auto-loading repo snapshot ${label}...`, true);
+      const etag = resp.headers.get("etag") || "";
+      const lastMod = resp.headers.get("last-modified") || "";
+      showToast(`Loading repo snapshot ${label}...`, true);
       const ab = await resp.arrayBuffer();
+      const copyForIdb = ab.slice(0);
       APP.repoSnapshotUrl = url;
-      await decodeSnapshotBuffer(ab, label);
+      await decodeSnapshotBuffer(ab, label, keepCurrentPage);
+      try {
+        await idbSaveSnapshot(copyForIdb, {
+          mode: APP.snapshotMode,
+          sourceLabel: label,
+          isRepoCache: true,
+          repoUrl: url,
+          repoEtag: etag,
+          repoLastMod: lastMod
+        });
+      } catch (e) {}
       showToast(`Loaded repo snapshot: ${label}`);
-      return;
+      return true;
     } catch (e) {
-      if (specificUrl) {
+      if (forceShowError) {
         console.error(e);
         alert("Could not reload repo snapshot: " + (e.message || e));
       }
     }
   }
+  return false;
 }
 
+async function clearSavedBrowserData() {
+  if (!confirm("Clear locally saved dataset from this browser?\n\nIf a committed repo snapshot exists, it will reload automatically; otherwise the dashboard will be empty until new data is loaded.")) return;
+  try { await idbClearLatest(); } catch (e) {}
+  resetAppMemory();
+  APP.processed = false;
+  APP.meta = null;
+  APP.idbSavedBytes = 0;
+  APP.idbSavedAt = "";
+  APP.idbIsRepoCache = false;
+  document.getElementById("statusDot").classList.remove("ready");
+  document.getElementById("headerSub").textContent = "Analytics • Saturation & Exports • 3D Network Monitor";
+  document.getElementById("nbSwaps").textContent = "0";
+  document.getElementById("nbHierMis").textContent = "0";
+  document.getElementById("anEmpty").style.display = "block";
+  document.getElementById("anContent").style.display = "none";
+  document.getElementById("exEmpty").style.display = "block";
+  document.getElementById("exContent").style.display = "none";
+  document.getElementById("snapBanner").style.display = "none";
+  setEmptyDashboardState("No dataset loaded yet.", "Commit a snapshot next to index.html or load local data via the data manager.", true);
+  refreshPersistStatusUI();
+  showToast("Cleared saved browser data.");
+}
+
+async function bootstrapStartupData() {
+  const hash = (location.hash || "").toLowerCase();
+  const wantUpload = hash === "#upload" || hash === "#data" || hash === "#admin";
+
+  // 1. Try instant restore from IndexedDB (works on BOTH file:// and https://!)
+  let idbRec = null;
+  try { idbRec = await idbLoadLatest(); } catch (e) { console.warn("IDB load skipped:", e); }
+
+  if (idbRec && idbRec.ab && idbRec.meta) {
+    try {
+      APP.idbSavedBytes = idbRec.meta.totalBytes || idbRec.ab.byteLength;
+      APP.idbSavedAt = idbRec.meta.savedAt || "";
+      APP.idbIsRepoCache = Boolean(idbRec.meta.isRepoCache);
+      if (idbRec.meta.repoUrl) APP.repoSnapshotUrl = idbRec.meta.repoUrl;
+      await decodeSnapshotBuffer(idbRec.ab, idbRec.meta.sourceLabel || "Saved Browser Data", wantUpload);
+      showToast(`Restored saved dataset (${fmtBytes(APP.idbSavedBytes)})`);
+    } catch (e) {
+      console.warn("Corrupt IDB cache, clearing:", e);
+      try { await idbClearLatest(); } catch (_) {}
+      idbRec = null;
+    }
+  }
+
+  // 2. On HTTP(S), check committed repo snapshot
+  if (location.protocol === "http:" || location.protocol === "https:") {
+    if (!APP.processed) {
+      const loaded = await autoLoadRepoSnapshot("", false, wantUpload);
+      if (!loaded) {
+        setEmptyDashboardState("No dataset loaded yet.", "A committed snapshot will auto-load here once added to the repository.", true);
+      }
+    } else {
+      // Already restored from IDB: silently check if repo snapshot exists & if it changed (only overwrite repo cache, NEVER local override!)
+      const probe = await probeRepoSnapshot();
+      if (probe) {
+        APP.repoSnapshotUrl = probe.url;
+        refreshPersistStatusUI();
+        if (idbRec && idbRec.meta && idbRec.meta.isRepoCache) {
+          const etagChanged = probe.etag && probe.etag !== (idbRec.meta.repoEtag || "");
+          const lmChanged = probe.lastMod && probe.lastMod !== (idbRec.meta.repoLastMod || "");
+          if (etagChanged || lmChanged || probe.url !== (idbRec.meta.repoUrl || "")) {
+            await autoLoadRepoSnapshot(probe.url, false, APP.currentPage === "loader");
+          }
+        }
+      }
+    }
+  } else if (!APP.processed) {
+    setEmptyDashboardState("No dataset loaded yet.", "Open the data manager to load CSV/XLSX files or a snapshot. Once loaded, it persists across refreshes.", true);
+  }
+
+  refreshPersistStatusUI();
+  if (wantUpload) switchPage("loader");
+}
+
+// ---------- Stealth Data Manager Triggers (Barely Noticeable!) ----------
+document.getElementById("btnAdminGear").onclick = () => {
+  switchPage(APP.currentPage === "loader" ? "analytics" : "loader");
+};
+document.getElementById("btnBackDash").onclick = () => switchPage("analytics");
+document.getElementById("btnSaveIdbNow").onclick = () => {
+  if (APP.processed) autoSaveCurrentToIDB(APP.snapshotMode === "summary" ? "summary" : "full", APP.snapshotSource || `Local Files (${APP.meta?.refDate || ""})`, false);
+};
+document.getElementById("btnClearSaved").onclick = clearSavedBrowserData;
 document.getElementById("btnLoadSnapshot").onclick = () => document.getElementById("inpSnapshot").click();
 document.getElementById("inpSnapshot").onchange = e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = "";
   if (f) loadSnapshotFromFile(f);
 };
-document.getElementById("btnReloadSnap").onclick = () => { if (APP.repoSnapshotUrl) autoLoadRepoSnapshot(APP.repoSnapshotUrl); };
-document.getElementById("btnBannerReloadSnap").onclick = () => { if (APP.repoSnapshotUrl) autoLoadRepoSnapshot(APP.repoSnapshotUrl); };
+document.getElementById("btnReloadSnap").onclick = () => { if (APP.repoSnapshotUrl) autoLoadRepoSnapshot(APP.repoSnapshotUrl, true, false); };
+document.getElementById("btnBannerReloadSnap").onclick = () => { if (APP.repoSnapshotUrl) autoLoadRepoSnapshot(APP.repoSnapshotUrl, true, false); };
+
+// Keyboard shortcut: Ctrl+Shift+U opens/closes hidden Data Manager; Esc closes it back to Analytics
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toUpperCase() === "U") {
+    e.preventDefault();
+    switchPage(APP.currentPage === "loader" ? "analytics" : "loader");
+  } else if (e.key === "Escape" && APP.currentPage === "loader" && !DRILL.open) {
+    switchPage("analytics");
+  }
+});
+
+// Triple-click on portal title also toggles hidden Data Manager
+(function () {
+  let clicks = 0, timer = null;
+  document.getElementById("brandTrigger").addEventListener("click", () => {
+    clicks++;
+    clearTimeout(timer);
+    if (clicks >= 3) {
+      clicks = 0;
+      switchPage(APP.currentPage === "loader" ? "analytics" : "loader");
+    } else {
+      timer = setTimeout(() => { clicks = 0; }, 550);
+    }
+  });
+})();
 
 dz.addEventListener("drop", e => {
   const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length === 1 ? e.dataTransfer.files[0] : null;
@@ -6616,9 +7016,9 @@ dz.addEventListener("drop", e => {
 }, true);
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", () => autoLoadRepoSnapshot());
+  document.addEventListener("DOMContentLoaded", () => bootstrapStartupData());
 } else {
-  autoLoadRepoSnapshot();
+  bootstrapStartupData();
 }
 
 </script>
