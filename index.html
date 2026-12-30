@@ -455,6 +455,37 @@
   .persist-strip .p-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .persist-strip .p-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
+
+  /* ================= V9 PASSWORD GATE & SHARED SYNC PANEL ================= */
+  .lock-card {
+    max-width: 440px; margin: 56px auto; padding: 26px 24px;
+    background: var(--card); border: 1px solid var(--border-strong);
+    border-radius: 14px; box-shadow: var(--shadow); text-align: center;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .lock-card h2 { font-size: 17px; font-weight: 800; color: var(--text); }
+  .lock-card p { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .lock-card input {
+    height: 36px; border-radius: 8px; border: 1px solid var(--border-strong);
+    background: var(--panel-solid); color: var(--text); padding: 0 12px; font-size: 13px;
+    text-align: center; outline: none; width: 100%;
+  }
+  .lock-card input:focus { border-color: var(--accent); }
+  .sync-panel {
+    background: var(--bg2); border: 1px solid var(--border-strong);
+    border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .sync-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+  .sync-hash-out {
+    width: 100%; font-family: 'Cascadia Code', Consolas, monospace; font-size: 11px;
+    background: var(--panel-solid); color: var(--accent2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px; word-break: break-all; user-select: all;
+  }
+  .sync-chk {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text);
+    cursor: pointer; user-select: none; height: 32px;
+  }
+
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 4px; }
 </style>
@@ -534,9 +565,22 @@
 <input type="file" id="inpFiles" multiple accept=".csv,.xlsx,.xlsm,.xls" style="display:none" />
 <input type="file" id="inpSnapshot" accept=".gz,.kbin,.json" style="display:none" />
 
-<!-- ==================== PAGE 1: DATA LOADER ==================== -->
+<!-- ==================== PAGE 1: DATA LOADER (HIDDEN / PASSWORD-GATED) ==================== -->
 <section class="page" id="page-loader">
   <div class="container">
+    <div id="adminLockView" class="lock-card" style="display:none;">
+      <div style="font-size:28px;">🔐</div>
+      <h2>Data Upload Access Locked</h2>
+      <p>Enter your admin password to unlock file loading, dataset replacement, and publishing for all teammates.</p>
+      <input type="password" id="inAdminUnlockPw" placeholder="Enter admin password..." autocomplete="current-password" />
+      <div id="adminLockErr" style="display:none;color:var(--red);font-size:11.5px;font-weight:700;"></div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="btn" id="btnLockCancel">← Back</button>
+        <button class="btn primary" id="btnAdminUnlock" style="padding:0 18px;">Unlock</button>
+      </div>
+    </div>
+
+    <div id="adminUnlockedWrap" style="display:flex;flex-direction:column;gap:14px;">
     <div class="persist-strip">
       <div class="p-info">
         <button class="btn" id="btnBackDash" style="height:28px;">← Back to Dashboard</button>
@@ -546,6 +590,7 @@
       <div class="p-actions">
         <button class="btn green" id="btnSaveIdbNow" disabled style="height:28px;font-size:11px;">💾 Save to Browser</button>
         <button class="btn gold" id="btnReloadSnap" style="height:28px;font-size:11px;display:none;">↺ Reload Repo Snapshot</button>
+        <button class="btn" id="btnLockAdminNow" style="height:28px;font-size:11px;display:none;">🔒 Lock</button>
         <button class="btn danger" id="btnClearSaved" style="height:28px;font-size:11px;" disabled>🗑️ Clear Saved Data</button>
       </div>
     </div>
@@ -553,6 +598,42 @@
       <span id="snapBannerText">Loaded committed snapshot.</span>
       <button class="btn gold" id="btnBannerReloadSnap" style="height:26px;font-size:11px;display:none;">↺ Reload Repo Snapshot</button>
     </div>
+    <div class="sync-panel" id="sharedSyncPanel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div class="card-title" style="margin:0;">🌐 Shared Live Storage (Visible &amp; Exportable by Everyone)</div>
+        <span class="muted" id="sharedSyncStatus">Checking shared server...</span>
+      </div>
+      <div class="sync-row">
+        <div class="field" style="flex:1;min-width:210px;">
+          <label>Upload Password (Set on server.py / worker.js)</label>
+          <input type="password" id="inUploadPw" placeholder="Enter upload password to publish..." autocomplete="off" />
+        </div>
+        <button class="btn primary" id="btnPublishFull" disabled style="height:32px;font-weight:700;" title="Upload full snapshot (all consumers, exports &amp; 3D map) for all teammates">🚀 Publish Full Data for Everyone</button>
+        <button class="btn green" id="btnPublishSummary" disabled style="height:32px;" title="Upload PII-free summary snapshot for all teammates">🔒 Publish Summary Only</button>
+        <button class="btn danger" id="btnDeleteServerSnap" disabled style="height:32px;" title="Remove snapshot from shared server">🗑 Remove Server Data</button>
+      </div>
+      <div class="sync-row" style="justify-content:space-between;align-items:center;">
+        <label class="sync-chk"><input type="checkbox" id="chkAutoPublish" /> Auto-publish Full Data to Shared Server right after Process &amp; Build</label>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <input type="text" id="inSyncUrlOverride" placeholder="Optional Sync API URL (override)" style="height:28px;width:250px;border-radius:6px;border:1px solid var(--border);background:var(--panel-solid);color:var(--text);padding:0 8px;font-size:11px;outline:none;" />
+          <button class="btn" id="btnCheckSyncUrl" style="height:28px;font-size:11px;">🔌 Connect</button>
+          <button class="btn" id="btnToggleHashTool" style="height:28px;font-size:11px;">🔑 Set UI Lock Hash</button>
+        </div>
+      </div>
+      <div id="hashToolWrap" style="display:none;border-top:1px dashed var(--border);padding-top:9px;">
+        <div class="sync-row">
+          <div class="field" style="flex:1;min-width:200px;">
+            <label>Create UI Lock Password (Generates SHA-256 for PORTAL_CONFIG.ADMIN_PASSWORD_HASH)</label>
+            <input type="password" id="inNewHashPw" placeholder="Type your desired password..." autocomplete="new-password" />
+          </div>
+          <button class="btn purple" id="btnGenHash" style="height:32px;">Generate SHA-256 Hash</button>
+          <button class="btn" id="btnCopyHash" style="height:32px;" disabled>Copy</button>
+        </div>
+        <div class="sync-hash-out" id="hashOut" style="display:none;margin-top:6px;"></div>
+        <div class="muted" style="margin-top:4px;font-size:10.5px;">Paste the copied hash into <code>ADMIN_PASSWORD_HASH</code> near the top of <code>&lt;script&gt;</code> in <code>index.html</code> to lock the Data Manager UI. Real upload security is enforced server-side via <code>UPLOAD_PASSWORD</code> in <code>server.py</code> or <code>worker.js</code>.</div>
+      </div>
+    </div>
+
     <div class="dropzone" id="dropzone">
       <h2>📂 Drop Your KESCO WFM Folder or CSV / XLSX Files Here</h2>
       <p>
@@ -631,6 +712,7 @@
         </table>
       </div>
     </div>
+    </div><!-- /#adminUnlockedWrap -->
   </div>
 </section>
 
@@ -639,7 +721,7 @@
   <div class="container">
     <div id="anEmpty" class="card empty-state">
       <h3 id="anEmptyTitle">Checking saved data...</h3>
-      <p id="anEmptySub">Restoring your latest dataset from browser storage or repository snapshot.</p>
+      <p id="anEmptySub">Restoring the latest shared dataset for everyone.</p>
       <div style="margin-top:16px;"><button class="subtle-link" id="anEmptyAdminLink" onclick="switchPage('loader')" style="display:none;">manage data source</button></div>
     </div>
 
@@ -1012,6 +1094,21 @@
 </section>
 
 <script>
+// ============================================================================
+// PORTAL DEPLOYMENT & PASSWORD CONFIG (EDIT THESE 2 LINES ONLY)
+// ============================================================================
+const PORTAL_CONFIG = {
+  // Paste your deployed Cloudflare Worker URL here if hosting index.html on GitHub Pages
+  // Example: "https://kesco-wfm-sync.your-subdomain.workers.dev"
+  // Leave "" when running via server.py (auto-detected on same origin) or static GitHub Pages.
+  SYNC_API_URL: "",
+
+  // Optional SHA-256 hex hash of a password to lock opening the hidden Data Manager UI.
+  // Generate it inside Data Manager -> "🔑 Set UI Lock Hash".
+  // Note: Real upload protection is ALWAYS enforced on server.py / worker.js via UPLOAD_PASSWORD.
+  ADMIN_PASSWORD_HASH: ""
+};
+
 // ============================================================================
 // CONSTANTS & EXACT KESCO TEMPLATE SCHEMAS
 // ============================================================================
@@ -1431,6 +1528,13 @@ const APP = {
   idbSavedBytes: 0,
   idbSavedAt: "",
   idbIsRepoCache: false,
+  idbIsServerCache: false,
+  serverUrl: "",
+  serverAvailable: false,
+  serverHasSnapshot: false,
+  serverVersion: "",
+  serverUpdatedAt: "",
+  serverMode: "",
   summaryBuckets: []         // [[cId,dId,sdId,sId,wcId,wdId,wsdId,wsId,fcId,cat,flags,hierMisFlag,isPending,cnt], ...]
 };
 
@@ -1827,7 +1931,10 @@ function switchPage(pageId) {
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + pageId));
   const gear = document.getElementById("btnAdminGear");
   if (gear) gear.classList.toggle("active", pageId === "loader");
-  if (pageId === "loader" && typeof refreshPersistStatusUI === "function") refreshPersistStatusUI();
+  if (pageId === "loader") {
+    if (typeof applyAdminLockUI === "function") applyAdminLockUI();
+    if (typeof refreshPersistStatusUI === "function") refreshPersistStatusUI();
+  }
 
   if (pageId === "analytics" && APP.processed) {
     setTimeout(() => { Object.values(APP.charts).forEach(ch => ch && ch.resize()); }, 60);
@@ -3464,8 +3571,19 @@ async function runFullPipeline() {
     document.getElementById("btnClearSaved").disabled = false;
     logStep(100, `DONE in ${elapsed}s! Feeders=${feederSatRows.length}, DTs=${dtSatRows.length}/${rawDtSurveyRows.length}, Cons Inst=${CI.len.toLocaleString()}, Cons Survey=${totalConsSurveyCount.toLocaleString()}, 3D Map=100% (${APP.totalMapCons.toLocaleString()} Cons), Swaps=${swapCrit}, WFM Mis-Tags=${hierMismatchRows.length.toLocaleString()}.`);
     setTimeout(() => switchPage("analytics"), 250);
-    // Persist full dataset automatically in browser IndexedDB so refresh NEVER loses data!
-    setTimeout(() => { autoSaveCurrentToIDB("full", `Local Files (${refDate})`, false); }, 350);
+    // Persist locally in IndexedDB, and optionally publish straight to the Shared Server if enabled!
+    setTimeout(async () => {
+      const autoPub = document.getElementById("chkAutoPublish");
+      const pubPw = (document.getElementById("inUploadPw")?.value || "").trim();
+      if (autoPub && autoPub.checked && APP.serverAvailable && pubPw) {
+        await publishSnapshotToServer("full", pubPw);
+      } else {
+        await autoSaveCurrentToIDB("full", `Local Files (${refDate})`, false);
+        if (autoPub && autoPub.checked && APP.serverAvailable && !pubPw) {
+          showToast("Saved locally — enter Upload Password & click Publish Full Data for Everyone.", true);
+        }
+      }
+    }, 350);
   } catch (err) {
     console.error(err);
     logStep(null, `ERROR: ${err.message || err}`);
@@ -6300,6 +6418,7 @@ async function idbSaveSnapshot(arrayBuffer, metaInfo) {
     APP.idbSavedBytes = totalBytes;
     APP.idbSavedAt = new Date().toISOString();
     APP.idbIsRepoCache = Boolean(metaInfo.isRepoCache);
+    APP.idbIsServerCache = Boolean(metaInfo.isServerCache);
     refreshPersistStatusUI();
   } finally {
     db.close();
@@ -6383,21 +6502,53 @@ function refreshPersistStatusUI() {
   const btnClr = document.getElementById("btnClearSaved");
   const btnRel = document.getElementById("btnReloadSnap");
   const btnBRel = document.getElementById("btnBannerReloadSnap");
-  if (!el) return;
+  const btnPubF = document.getElementById("btnPublishFull");
+  const btnPubS = document.getElementById("btnPublishSummary");
+  const btnDelSrv = document.getElementById("btnDeleteServerSnap");
+  const btnLock = document.getElementById("btnLockAdminNow");
+  const sEl = document.getElementById("sharedSyncStatus");
 
   if (btnSave) btnSave.disabled = !APP.processed;
   if (btnClr) btnClr.disabled = !(APP.processed || APP.idbSavedBytes > 0);
-  if (btnRel) btnRel.style.display = APP.repoSnapshotUrl ? "inline-flex" : "none";
-  if (btnBRel) btnBRel.style.display = APP.repoSnapshotUrl ? "inline-flex" : "none";
+  if (btnRel) {
+    const canRel = Boolean(APP.serverAvailable && APP.serverHasSnapshot) || Boolean(APP.repoSnapshotUrl);
+    btnRel.style.display = canRel ? "inline-flex" : "none";
+    btnRel.textContent = (APP.serverAvailable && APP.serverHasSnapshot) ? "↺ Reload Shared Data" : "↺ Reload Repo Snapshot";
+  }
+  if (btnBRel) {
+    const canRel = Boolean(APP.serverAvailable && APP.serverHasSnapshot) || Boolean(APP.repoSnapshotUrl);
+    btnBRel.style.display = canRel ? "inline-flex" : "none";
+    btnBRel.textContent = (APP.serverAvailable && APP.serverHasSnapshot) ? "↺ Reload Shared Data" : "↺ Reload Repo Snapshot";
+  }
+  if (btnLock) btnLock.style.display = isAdminHashConfigured() ? "inline-flex" : "none";
 
+  if (btnPubF) btnPubF.disabled = !(APP.serverAvailable && APP.processed && APP.snapshotMode !== "summary");
+  if (btnPubS) btnPubS.disabled = !(APP.serverAvailable && APP.processed);
+  if (btnDelSrv) btnDelSrv.disabled = !(APP.serverAvailable && APP.serverHasSnapshot);
+
+  if (sEl) {
+    if (APP.serverAvailable) {
+      const upd = APP.serverUpdatedAt ? APP.serverUpdatedAt.slice(0, 16).replace("T", " ") : "";
+      const snapTxt = APP.serverHasSnapshot
+        ? `Live (${APP.serverMode === "summary" ? "Summary" : "Full"}${upd ? " • " + esc(upd) : ""})`
+        : "Empty (publish your data once!)";
+      sEl.innerHTML = `<span style="color:var(--green);font-weight:700;">● Connected</span> • ${esc(APP.serverUrl || "Same-Origin")} • ${snapTxt}`;
+    } else if (APP.repoSnapshotUrl) {
+      sEl.innerHTML = `<span style="color:var(--accent2);font-weight:700;">● Static Repo Snapshot Mode</span> (read-only on GitHub Pages — configure <code>server.py</code> or <code>worker.js</code> for browser upload)`;
+    } else {
+      sEl.innerHTML = `<span style="color:var(--amber);font-weight:700;">● Local Browser Only</span> (run <code>server.py</code> or set <code>SYNC_API_URL</code> so teammates see uploads)`;
+    }
+  }
+
+  if (!el) return;
   if (APP.idbSavedBytes > 0) {
     const t = APP.idbSavedAt ? APP.idbSavedAt.slice(0, 16).replace("T", " ") : "";
-    const kind = APP.idbIsRepoCache ? "Repo Snapshot Cached" : "Saved Locally (Persists on Refresh)";
-    el.innerHTML = `<span style="color:var(--green);font-weight:700;">● ${kind}</span> • ${fmtBytes(APP.idbSavedBytes)}${t ? " • " + esc(t) : ""}`;
+    const kind = APP.idbIsServerCache ? "Shared Server Cached" : (APP.idbIsRepoCache ? "Repo Snapshot Cached" : "Local Draft (Not Published)");
+    el.innerHTML = `<span style="color:${APP.idbIsServerCache || APP.idbIsRepoCache ? 'var(--green)' : 'var(--amber)'};font-weight:700;">● ${kind}</span> • ${fmtBytes(APP.idbSavedBytes)}${t ? " • " + esc(t) : ""}`;
   } else if (APP.processed) {
-    el.innerHTML = `<span style="color:var(--amber);font-weight:700;">● Active in memory only</span> (click Save to Browser)`;
+    el.innerHTML = `<span style="color:var(--amber);font-weight:700;">● Active in memory only</span>`;
   } else {
-    el.textContent = "Browser storage: empty (no saved dataset yet).";
+    el.textContent = "Browser storage: empty.";
   }
 }
 
@@ -6410,7 +6561,80 @@ function setEmptyDashboardState(title, sub, showLink) {
   if (l) l.style.display = showLink ? "inline-block" : "none";
 }
 
-// ---------- Snapshot Builders (Shared by Export & IndexedDB Auto-Save) ----------
+// ---------- Password & SHA-256 UI Gate ----------
+function isAdminHashConfigured() {
+  const h = (PORTAL_CONFIG.ADMIN_PASSWORD_HASH || "").trim().toLowerCase();
+  return /^[0-9a-f]{64}$/.test(h);
+}
+
+function isAdminUnlocked() {
+  if (!isAdminHashConfigured()) return true;
+  try {
+    return sessionStorage.getItem("kesco_admin_unlocked") === PORTAL_CONFIG.ADMIN_PASSWORD_HASH.trim().toLowerCase();
+  } catch (e) {
+    return false;
+  }
+}
+
+async function sha256Hex(text) {
+  if (crypto && crypto.subtle && typeof crypto.subtle.digest === "function") {
+    const buf = new TextEncoder().encode(text);
+    const hash = await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  throw new Error("SHA-256 WebCrypto requires HTTPS or localhost.");
+}
+
+function applyAdminLockUI() {
+  const lockView = document.getElementById("adminLockView");
+  const unlocked = document.getElementById("adminUnlockedWrap");
+  const errEl = document.getElementById("adminLockErr");
+  if (!lockView || !unlocked) return;
+  if (isAdminUnlocked()) {
+    lockView.style.display = "none";
+    unlocked.style.display = "flex";
+  } else {
+    lockView.style.display = "flex";
+    unlocked.style.display = "none";
+    if (errEl) errEl.style.display = "none";
+    setTimeout(() => { const inp = document.getElementById("inAdminUnlockPw"); if (inp) inp.focus(); }, 60);
+  }
+}
+
+async function tryUnlockAdmin() {
+  const inp = document.getElementById("inAdminUnlockPw");
+  const errEl = document.getElementById("adminLockErr");
+  const pw = inp ? inp.value : "";
+  if (!pw) {
+    errEl.textContent = "Please enter the password.";
+    errEl.style.display = "block";
+    return;
+  }
+  try {
+    const hex = await sha256Hex(pw);
+    const expected = PORTAL_CONFIG.ADMIN_PASSWORD_HASH.trim().toLowerCase();
+    if (hex === expected) {
+      try { sessionStorage.setItem("kesco_admin_unlocked", expected); } catch (e) {}
+      inp.value = "";
+      errEl.style.display = "none";
+      // Also pre-fill upload password field for this session if user wants convenience? Leave blank or keep separate for explicit safety.
+      const upPw = document.getElementById("inUploadPw");
+      if (upPw && !upPw.value) upPw.value = pw;
+      applyAdminLockUI();
+      refreshPersistStatusUI();
+      showToast("Data Manager unlocked for this tab.");
+    } else {
+      errEl.textContent = "Incorrect password.";
+      errEl.style.display = "block";
+      inp.select();
+    }
+  } catch (e) {
+    errEl.textContent = e.message || "Could not verify password.";
+    errEl.style.display = "block";
+  }
+}
+
+// ---------- Snapshot Builders (Shared by Export, IndexedDB & Shared Server Publish) ----------
 function buildSummaryBuckets() {
   const CI = APP.CI, CP = APP.CP;
   const map = new Map();
@@ -6565,16 +6789,17 @@ async function autoSaveCurrentToIDB(mode, sourceLabel, isRepoCache = false) {
       mode: (mode === "summary" || APP.snapshotMode === "summary") ? "summary" : "full",
       sourceLabel,
       isRepoCache,
+      isServerCache: false,
       repoUrl: isRepoCache ? APP.repoSnapshotUrl : "",
       repoEtag: "",
       repoLastMod: ""
     });
-    showToast(`Saved in browser (${fmtBytes(ab.byteLength)}) — data will stay on refresh!`);
+    showToast(`Saved in browser (${fmtBytes(ab.byteLength)}) — persists on refresh!`);
     return true;
   } catch (err) {
     console.warn("IndexedDB auto-save skipped:", err);
     refreshPersistStatusUI();
-    showToast("Browser storage unavailable — commit snapshot for permanent reload.");
+    showToast("Browser storage unavailable — publish to server or export snapshot.");
     return false;
   }
 }
@@ -6586,7 +6811,7 @@ async function exportSummarySnapshot() {
   const { blob, gzipped, bucketCount } = await buildSummarySnapshotBlob();
   const fn = gzipped ? "snapshot_summary.json.gz" : "snapshot_summary.json";
   triggerBlobDownload(blob, fn);
-  showToast(`Saved ${fn} (${fmtBytes(blob.size)}) • ${bucketCount.toLocaleString()} buckets • Zero consumer PII. Place next to index.html & push!`);
+  showToast(`Saved ${fn} (${fmtBytes(blob.size)}) • ${bucketCount.toLocaleString()} buckets • Zero consumer PII.`);
 }
 
 async function exportFullBinarySnapshot() {
@@ -6599,7 +6824,7 @@ async function exportFullBinarySnapshot() {
     "FULL BINARY SNAPSHOT (snapshot.kbin.gz)\n\n" +
     "This file includes individual consumer account numbers, meter serials, and GPS pins.\n" +
     "Note: GitHub Pages URLs are publicly readable even from private repos on Free/Pro/Team plans.\n" +
-    "Use this only for authorized/internal hosting or local offline sharing — or click Cancel and use 'Summary (Safe .gz)' for public GitHub Pages."
+    "Use server.py / private R2 Worker or local offline sharing for sensitive consumer data."
   );
   if (!ok) return;
 
@@ -6610,12 +6835,216 @@ async function exportFullBinarySnapshot() {
   triggerBlobDownload(blob, fn);
 
   const mb = blob.size / (1024 * 1024);
-  if (mb > 24 && mb <= 95) {
-    showToast(`Saved ${fn} (${mb.toFixed(1)} MB) — >25 MB, push via Git CLI instead of Web UI!`, true);
-  } else if (mb > 95) {
-    showToast(`Saved ${fn} (${mb.toFixed(1)} MB) — exceeds GitHub 100 MB limit; use Summary Snapshot for GitHub!`, true);
+  showToast(`Saved ${fn} (${mb.toFixed(2)} MB)!`);
+}
+
+// ---------- Shared Server Sync API (Works with BOTH server.py AND worker.js) ----------
+function apiEndpoint(baseUrl, path) {
+  const clean = (baseUrl || "").trim().replace(/\/+$/, "");
+  return clean ? (clean + path) : ("." + path);
+}
+
+async function probeSharedServer(explicitUrl = "") {
+  const candidates = [];
+  if (explicitUrl) {
+    candidates.push(explicitUrl.trim().replace(/\/+$/, ""));
   } else {
-    showToast(`Saved ${fn} (${mb.toFixed(2)} MB) • Ready to commit next to index.html!`);
+    const cfgUrl = (PORTAL_CONFIG.SYNC_API_URL || "").trim().replace(/\/+$/, "");
+    let savedUrl = "";
+    try { savedUrl = (localStorage.getItem("kesco_sync_api_url") || "").trim().replace(/\/+$/, ""); } catch (e) {}
+    if (savedUrl) candidates.push(savedUrl);
+    if (cfgUrl && !candidates.includes(cfgUrl)) candidates.push(cfgUrl);
+    if (location.protocol === "http:" || location.protocol === "https:") candidates.push(""); // same-origin server.py
+  }
+
+  for (const base of candidates) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3500);
+      const resp = await fetch(apiEndpoint(base, "/api/status"), { cache: "no-store", signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!resp.ok) continue;
+      const ctype = (resp.headers.get("content-type") || "").toLowerCase();
+      if (!ctype.includes("json")) continue;
+      const data = await resp.json();
+      if (data && data.ok === true) {
+        APP.serverUrl = base;
+        APP.serverAvailable = true;
+        APP.serverHasSnapshot = Boolean(data.hasSnapshot);
+        APP.serverVersion = data.version || "";
+        APP.serverUpdatedAt = data.updatedAt || "";
+        APP.serverMode = data.mode || "";
+        refreshPersistStatusUI();
+        return { base, ...data };
+      }
+    } catch (e) {}
+  }
+  if (!explicitUrl) {
+    APP.serverAvailable = false;
+    APP.serverHasSnapshot = false;
+  }
+  refreshPersistStatusUI();
+  return null;
+}
+
+async function pullSnapshotFromServer(keepCurrentPage = false, showErrors = false) {
+  if (!APP.serverAvailable) return false;
+  try {
+    showToast("Downloading latest shared dataset...", true);
+    const resp = await fetch(apiEndpoint(APP.serverUrl, "/api/snapshot"), { cache: "no-store" });
+    if (!resp.ok) {
+      if (showErrors) alert(`Could not load shared snapshot (HTTP ${resp.status}).`);
+      return false;
+    }
+    const modeHdr = resp.headers.get("x-snapshot-mode") || "";
+    const verHdr = resp.headers.get("x-snapshot-version") || "";
+    const updHdr = resp.headers.get("x-updated-at") || "";
+    const srcHdr = resp.headers.get("x-source-label") || "Shared Server Snapshot";
+    const ab = await resp.arrayBuffer();
+    const copyForIdb = ab.slice(0);
+    APP.serverHasSnapshot = true;
+    if (verHdr) APP.serverVersion = verHdr;
+    if (updHdr) APP.serverUpdatedAt = updHdr;
+    if (modeHdr) APP.serverMode = modeHdr;
+    await decodeSnapshotBuffer(ab, srcHdr, keepCurrentPage);
+    try {
+      await idbSaveSnapshot(copyForIdb, {
+        mode: APP.snapshotMode,
+        sourceLabel: srcHdr,
+        isRepoCache: false,
+        isServerCache: true,
+        serverUrl: APP.serverUrl,
+        serverVersion: APP.serverVersion,
+        repoUrl: "",
+        repoEtag: "",
+        repoLastMod: ""
+      });
+    } catch (e) {}
+    showToast(`Loaded shared dataset (${fmtBytes(copyForIdb.byteLength)}) — latest for everyone!`);
+    return true;
+  } catch (err) {
+    console.error("Pull from shared server failed:", err);
+    if (showErrors) alert("Failed to download shared dataset: " + (err.message || err));
+    return false;
+  }
+}
+
+async function publishSnapshotToServer(mode, passwordOverride = "") {
+  if (!APP.processed) { alert("Process or load data first before publishing."); return false; }
+  if (!APP.serverAvailable) {
+    alert("No Shared Server connected.\n\nStart server.py on your PC/server or configure PORTAL_CONFIG.SYNC_API_URL (Cloudflare Worker + R2) so teammates receive your uploads automatically.");
+    return false;
+  }
+  if (mode === "full" && APP.snapshotMode === "summary") {
+    alert("Currently viewing a Summary-Only snapshot. Load full CSV/XLSX files first to publish Full Data.");
+    return false;
+  }
+  const pw = (passwordOverride || document.getElementById("inUploadPw").value || "").trim();
+  if (!pw) {
+    alert("Please enter the Upload Password to publish fresh data for everyone.");
+    document.getElementById("inUploadPw").focus();
+    return false;
+  }
+
+  const btnF = document.getElementById("btnPublishFull");
+  const btnS = document.getElementById("btnPublishSummary");
+  if (btnF) btnF.disabled = true;
+  if (btnS) btnS.disabled = true;
+
+  try {
+    showToast(`Packing ${mode === "summary" ? "Summary" : "Full"} snapshot for upload...`, true);
+    await tick();
+    const res = mode === "summary" ? await buildSummarySnapshotBlob() : await buildKbinSnapshotBlob();
+    const ab = await res.blob.arrayBuffer();
+    const srcLabel = `Shared ${APP.meta?.refDate || "WFM"}`;
+
+    showToast(`Uploading ${fmtBytes(ab.byteLength)} to shared server...`, true);
+    const resp = await fetch(apiEndpoint(APP.serverUrl, "/api/snapshot"), {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + pw,
+        "Content-Type": "application/octet-stream",
+        "X-Snapshot-Mode": mode,
+        "X-Source-Label": srcLabel
+      },
+      body: ab
+    });
+
+    if (resp.status === 401 || resp.status === 403) {
+      showToast("");
+      alert("Upload rejected: Incorrect Upload Password.");
+      return false;
+    }
+    if (!resp.ok) {
+      const errTxt = await resp.text().catch(() => "");
+      showToast("");
+      alert(`Upload failed (HTTP ${resp.status}): ${errTxt || resp.statusText}`);
+      return false;
+    }
+
+    const out = await resp.json().catch(() => ({}));
+    APP.serverHasSnapshot = true;
+    APP.serverVersion = out.version || String(Date.now());
+    APP.serverUpdatedAt = out.updatedAt || new Date().toISOString();
+    APP.serverMode = mode;
+
+    try {
+      await idbSaveSnapshot(ab, {
+        mode,
+        sourceLabel: srcLabel,
+        isRepoCache: false,
+        isServerCache: true,
+        serverUrl: APP.serverUrl,
+        serverVersion: APP.serverVersion,
+        repoUrl: "",
+        repoEtag: "",
+        repoLastMod: ""
+      });
+    } catch (e) {}
+
+    refreshPersistStatusUI();
+    showToast(`✅ Published (${fmtBytes(ab.byteLength)})! Every teammate now sees this dataset and can export all files.`);
+    return true;
+  } catch (err) {
+    console.error(err);
+    showToast("");
+    alert("Upload error: " + (err.message || err));
+    return false;
+  } finally {
+    refreshPersistStatusUI();
+  }
+}
+
+async function deleteServerSnapshot() {
+  if (!APP.serverAvailable) return;
+  const pw = (document.getElementById("inUploadPw").value || "").trim();
+  if (!pw) {
+    alert("Enter the Upload Password first to remove shared server data.");
+    document.getElementById("inUploadPw").focus();
+    return;
+  }
+  if (!confirm("Remove the currently published dataset from the shared server?\nTeammates will see no data until fresh files are uploaded.")) return;
+  try {
+    const resp = await fetch(apiEndpoint(APP.serverUrl, "/api/snapshot"), {
+      method: "DELETE",
+      headers: { "Authorization": "Bearer " + pw }
+    });
+    if (resp.status === 401 || resp.status === 403) {
+      alert("Incorrect Upload Password.");
+      return;
+    }
+    if (!resp.ok) {
+      alert(`Delete failed (HTTP ${resp.status}).`);
+      return;
+    }
+    APP.serverHasSnapshot = false;
+    APP.serverVersion = "";
+    APP.serverUpdatedAt = "";
+    APP.serverMode = "";
+    refreshPersistStatusUI();
+    showToast("Shared server snapshot removed.");
+  } catch (e) {
+    alert("Delete error: " + (e.message || e));
   }
 }
 
@@ -6807,19 +7236,19 @@ async function loadSnapshotFromFile(file) {
     const ab = await file.arrayBuffer();
     const copyForIdb = ab.slice(0);
     await decodeSnapshotBuffer(ab, file.name);
-    // Persist loaded snapshot in IndexedDB so refresh keeps it!
     try {
       await idbSaveSnapshot(copyForIdb, {
         mode: APP.snapshotMode,
         sourceLabel: file.name,
         isRepoCache: false,
+        isServerCache: false,
         repoUrl: "",
         repoEtag: "",
         repoLastMod: ""
       });
-      showToast(`Loaded & saved ${file.name} — persists on refresh!`);
+      showToast(`Loaded & saved ${file.name} locally — click Publish if you want teammates to see it!`);
     } catch (e) {
-      showToast(`Loaded ${file.name} (browser storage unavailable for refresh save)`);
+      showToast(`Loaded ${file.name}`);
     }
   } catch (err) {
     console.error(err);
@@ -6869,6 +7298,7 @@ async function autoLoadRepoSnapshot(specificUrl = "", forceShowError = false, ke
           mode: APP.snapshotMode,
           sourceLabel: label,
           isRepoCache: true,
+          isServerCache: false,
           repoUrl: url,
           repoEtag: etag,
           repoLastMod: lastMod
@@ -6887,7 +7317,7 @@ async function autoLoadRepoSnapshot(specificUrl = "", forceShowError = false, ke
 }
 
 async function clearSavedBrowserData() {
-  if (!confirm("Clear locally saved dataset from this browser?\n\nIf a committed repo snapshot exists, it will reload automatically; otherwise the dashboard will be empty until new data is loaded.")) return;
+  if (!confirm("Clear locally saved dataset from this browser?\n\nIf a shared server or committed repo snapshot exists, it will reload automatically.")) return;
   try { await idbClearLatest(); } catch (e) {}
   resetAppMemory();
   APP.processed = false;
@@ -6895,6 +7325,7 @@ async function clearSavedBrowserData() {
   APP.idbSavedBytes = 0;
   APP.idbSavedAt = "";
   APP.idbIsRepoCache = false;
+  APP.idbIsServerCache = false;
   document.getElementById("statusDot").classList.remove("ready");
   document.getElementById("headerSub").textContent = "Analytics • Saturation & Exports • 3D Network Monitor";
   document.getElementById("nbSwaps").textContent = "0";
@@ -6904,7 +7335,7 @@ async function clearSavedBrowserData() {
   document.getElementById("exEmpty").style.display = "block";
   document.getElementById("exContent").style.display = "none";
   document.getElementById("snapBanner").style.display = "none";
-  setEmptyDashboardState("No dataset loaded yet.", "Commit a snapshot next to index.html or load local data via the data manager.", true);
+  setEmptyDashboardState("No dataset loaded yet.", "Once an admin publishes a dataset to the shared server or commits a snapshot, it appears here for everyone.", true);
   refreshPersistStatusUI();
   showToast("Cleared saved browser data.");
 }
@@ -6913,18 +7344,25 @@ async function bootstrapStartupData() {
   const hash = (location.hash || "").toLowerCase();
   const wantUpload = hash === "#upload" || hash === "#data" || hash === "#admin";
 
-  // 1. Try instant restore from IndexedDB (works on BOTH file:// and https://!)
+  // Pre-fill override URL box if saved
+  try {
+    const su = localStorage.getItem("kesco_sync_api_url") || PORTAL_CONFIG.SYNC_API_URL || "";
+    const inpUrl = document.getElementById("inSyncUrlOverride");
+    if (inpUrl && su) inpUrl.value = su;
+  } catch (e) {}
+
+  // 1. Restore IndexedDB cache first for instant load
   let idbRec = null;
   try { idbRec = await idbLoadLatest(); } catch (e) { console.warn("IDB load skipped:", e); }
-
   if (idbRec && idbRec.ab && idbRec.meta) {
     try {
       APP.idbSavedBytes = idbRec.meta.totalBytes || idbRec.ab.byteLength;
       APP.idbSavedAt = idbRec.meta.savedAt || "";
       APP.idbIsRepoCache = Boolean(idbRec.meta.isRepoCache);
+      APP.idbIsServerCache = Boolean(idbRec.meta.isServerCache);
       if (idbRec.meta.repoUrl) APP.repoSnapshotUrl = idbRec.meta.repoUrl;
-      await decodeSnapshotBuffer(idbRec.ab, idbRec.meta.sourceLabel || "Saved Browser Data", wantUpload);
-      showToast(`Restored saved dataset (${fmtBytes(APP.idbSavedBytes)})`);
+      if (idbRec.meta.serverUrl !== undefined) APP.serverUrl = idbRec.meta.serverUrl;
+      await decodeSnapshotBuffer(idbRec.ab, idbRec.meta.sourceLabel || "Saved Dataset", wantUpload);
     } catch (e) {
       console.warn("Corrupt IDB cache, clearing:", e);
       try { await idbClearLatest(); } catch (_) {}
@@ -6932,41 +7370,65 @@ async function bootstrapStartupData() {
     }
   }
 
-  // 2. On HTTP(S), check committed repo snapshot
-  if (location.protocol === "http:" || location.protocol === "https:") {
-    if (!APP.processed) {
-      const loaded = await autoLoadRepoSnapshot("", false, wantUpload);
-      if (!loaded) {
-        setEmptyDashboardState("No dataset loaded yet.", "A committed snapshot will auto-load here once added to the repository.", true);
-      }
-    } else {
-      // Already restored from IDB: silently check if repo snapshot exists & if it changed (only overwrite repo cache, NEVER local override!)
-      const probe = await probeRepoSnapshot();
-      if (probe) {
-        APP.repoSnapshotUrl = probe.url;
-        refreshPersistStatusUI();
-        if (idbRec && idbRec.meta && idbRec.meta.isRepoCache) {
-          const etagChanged = probe.etag && probe.etag !== (idbRec.meta.repoEtag || "");
-          const lmChanged = probe.lastMod && probe.lastMod !== (idbRec.meta.repoLastMod || "");
-          if (etagChanged || lmChanged || probe.url !== (idbRec.meta.repoUrl || "")) {
-            await autoLoadRepoSnapshot(probe.url, false, APP.currentPage === "loader");
-          }
+  // 2. Check Shared Live Server (Cloudflare Worker/R2 or same-origin server.py)
+  const srv = await probeSharedServer();
+  if (srv && srv.hasSnapshot) {
+    const hasUnpublishedLocalDraft = Boolean(idbRec && idbRec.meta && !idbRec.meta.isServerCache && !idbRec.meta.isRepoCache);
+    const sameServerVer = Boolean(idbRec && idbRec.meta && idbRec.meta.isServerCache && idbRec.meta.serverVersion === srv.version && idbRec.meta.serverUrl === srv.base);
+    if (!APP.processed || (!hasUnpublishedLocalDraft && !sameServerVer)) {
+      await pullSnapshotFromServer(wantUpload || APP.currentPage === "loader", false);
+    }
+  } else if (!APP.processed && (location.protocol === "http:" || location.protocol === "https:")) {
+    // 3. Fall back to static committed repo snapshot on GitHub Pages
+    const loaded = await autoLoadRepoSnapshot("", false, wantUpload);
+    if (!loaded) {
+      setEmptyDashboardState(
+        "No dataset published yet.",
+        srv ? "Shared server is connected — open the data manager (password required) to publish the first dataset for everyone."
+            : "A published shared dataset or committed snapshot will auto-load here for everyone.",
+        true
+      );
+    }
+  } else if (APP.processed && location.protocol.startsWith("http") && !(srv && srv.hasSnapshot)) {
+    const probe = await probeRepoSnapshot();
+    if (probe) {
+      APP.repoSnapshotUrl = probe.url;
+      if (idbRec && idbRec.meta && idbRec.meta.isRepoCache) {
+        const etagChanged = probe.etag && probe.etag !== (idbRec.meta.repoEtag || "");
+        const lmChanged = probe.lastMod && probe.lastMod !== (idbRec.meta.repoLastMod || "");
+        if (etagChanged || lmChanged || probe.url !== (idbRec.meta.repoUrl || "")) {
+          await autoLoadRepoSnapshot(probe.url, false, APP.currentPage === "loader");
         }
       }
     }
   } else if (!APP.processed) {
-    setEmptyDashboardState("No dataset loaded yet.", "Open the data manager to load CSV/XLSX files or a snapshot. Once loaded, it persists across refreshes.", true);
+    setEmptyDashboardState(
+      "No dataset loaded yet.",
+      "Open the data manager to load CSV/XLSX files or connect a shared server so teammates see your uploads.",
+      true
+    );
   }
 
   refreshPersistStatusUI();
   if (wantUpload) switchPage("loader");
 }
 
-// ---------- Stealth Data Manager Triggers (Barely Noticeable!) ----------
+// ---------- Wiring: Stealth Triggers, Password Gate, Sync Controls ----------
 document.getElementById("btnAdminGear").onclick = () => {
   switchPage(APP.currentPage === "loader" ? "analytics" : "loader");
 };
 document.getElementById("btnBackDash").onclick = () => switchPage("analytics");
+document.getElementById("btnLockCancel").onclick = () => switchPage("analytics");
+document.getElementById("btnAdminUnlock").onclick = tryUnlockAdmin;
+document.getElementById("inAdminUnlockPw").addEventListener("keydown", e => {
+  if (e.key === "Enter") tryUnlockAdmin();
+});
+document.getElementById("btnLockAdminNow").onclick = () => {
+  try { sessionStorage.removeItem("kesco_admin_unlocked"); } catch (e) {}
+  applyAdminLockUI();
+  showToast("Data Manager locked.");
+};
+
 document.getElementById("btnSaveIdbNow").onclick = () => {
   if (APP.processed) autoSaveCurrentToIDB(APP.snapshotMode === "summary" ? "summary" : "full", APP.snapshotSource || `Local Files (${APP.meta?.refDate || ""})`, false);
 };
@@ -6977,10 +7439,63 @@ document.getElementById("inpSnapshot").onchange = e => {
   e.target.value = "";
   if (f) loadSnapshotFromFile(f);
 };
-document.getElementById("btnReloadSnap").onclick = () => { if (APP.repoSnapshotUrl) autoLoadRepoSnapshot(APP.repoSnapshotUrl, true, false); };
-document.getElementById("btnBannerReloadSnap").onclick = () => { if (APP.repoSnapshotUrl) autoLoadRepoSnapshot(APP.repoSnapshotUrl, true, false); };
+document.getElementById("btnReloadSnap").onclick = () => {
+  if (APP.serverAvailable && APP.serverHasSnapshot) pullSnapshotFromServer(false, true);
+  else if (APP.repoSnapshotUrl) autoLoadRepoSnapshot(APP.repoSnapshotUrl, true, false);
+};
+document.getElementById("btnBannerReloadSnap").onclick = () => {
+  if (APP.serverAvailable && APP.serverHasSnapshot) pullSnapshotFromServer(false, true);
+  else if (APP.repoSnapshotUrl) autoLoadRepoSnapshot(APP.repoSnapshotUrl, true, false);
+};
 
-// Keyboard shortcut: Ctrl+Shift+U opens/closes hidden Data Manager; Esc closes it back to Analytics
+document.getElementById("btnPublishFull").onclick = () => publishSnapshotToServer("full");
+document.getElementById("btnPublishSummary").onclick = () => publishSnapshotToServer("summary");
+document.getElementById("btnDeleteServerSnap").onclick = deleteServerSnapshot;
+document.getElementById("btnCheckSyncUrl").onclick = async () => {
+  const rawUrl = (document.getElementById("inSyncUrlOverride").value || "").trim().replace(/\/+$/, "");
+  if (rawUrl) {
+    try { localStorage.setItem("kesco_sync_api_url", rawUrl); } catch (e) {}
+    const srv = await probeSharedServer(rawUrl);
+    if (srv) {
+      showToast(`Connected to ${rawUrl}`);
+      if (srv.hasSnapshot && !APP.processed) await pullSnapshotFromServer(true, false);
+    } else {
+      alert(`Could not connect to ${rawUrl}/api/status.\nVerify server.py or Cloudflare Worker is running and CORS is enabled.`);
+    }
+  } else {
+    try { localStorage.removeItem("kesco_sync_api_url"); } catch (e) {}
+    await probeSharedServer();
+    showToast(APP.serverAvailable ? "Connected to default server." : "No shared server detected.");
+  }
+};
+
+document.getElementById("btnToggleHashTool").onclick = () => {
+  const el = document.getElementById("hashToolWrap");
+  el.style.display = el.style.display === "none" ? "block" : "none";
+};
+document.getElementById("btnGenHash").onclick = async () => {
+  const pw = document.getElementById("inNewHashPw").value;
+  if (!pw) { alert("Type a password first."); return; }
+  try {
+    const hex = await sha256Hex(pw);
+    const out = document.getElementById("hashOut");
+    out.textContent = hex;
+    out.style.display = "block";
+    document.getElementById("btnCopyHash").disabled = false;
+  } catch (e) {
+    alert(e.message || e);
+  }
+};
+document.getElementById("btnCopyHash").onclick = async () => {
+  const hex = document.getElementById("hashOut").textContent;
+  try {
+    await navigator.clipboard.writeText(hex);
+    showToast("SHA-256 hash copied! Paste into PORTAL_CONFIG.ADMIN_PASSWORD_HASH.");
+  } catch (e) {
+    showToast("Select and copy the hash shown above.");
+  }
+};
+
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toUpperCase() === "U") {
     e.preventDefault();
@@ -6990,7 +7505,6 @@ document.addEventListener("keydown", e => {
   }
 });
 
-// Triple-click on portal title also toggles hidden Data Manager
 (function () {
   let clicks = 0, timer = null;
   document.getElementById("brandTrigger").addEventListener("click", () => {
